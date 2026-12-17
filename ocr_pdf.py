@@ -38,7 +38,7 @@ def process(pipeline, cfg, pdf, output_dir):
     `save_to_markdown` and `save_to_json` are called on the results, so the output_dir will contain:
     - settings.yaml: the settings used for this run
     - pages/: one markdown file per page, with the raw OCR results
-    - <pdf name>_res.md: the reconstructed document-level markdown
+    - <pdf name>.md: the reconstructed document-level markdown
     - <pdf name>_res.json: the reconstructed document-level JSON. Note, PaddleOCR writes the json file with the _res suffix.
     """
     pages_dir = output_dir / "pages"
