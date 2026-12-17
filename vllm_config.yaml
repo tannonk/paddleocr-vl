@@ -1,0 +1,3 @@
+# Leave most of the L4's 24 GB free for the layout model running in the client.
+gpu-memory-utilization: 0.4
+max-num-seqs: 128

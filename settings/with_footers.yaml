@@ -1,0 +1,4 @@
+# Example override: keep headers, footers and page numbers in the Markdown.
+# Only the changes to default.yaml are listed.
+predict:
+  markdown_ignore_labels: []

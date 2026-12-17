@@ -1,0 +1,102 @@
+# Base settings, and the only place with defaults.
+# Other files in this folder list only what they change (see with_footers.yaml).
+#
+# Each section is passed as keyword arguments to one PaddleOCR call.
+# Option names are checked at start-up: a typo stops the script before any model loads.
+# A key you leave out uses the library default. Library defaults live in
+#   <conda env>/lib/python3.11/site-packages/paddlex/configs/pipelines/PaddleOCR-VL-1.8.yaml
+#
+# Where to look things up:
+#   Options, full tables (see "Python API invocation"):
+#     https://www.paddleocr.ai/latest/en/version3.x/pipeline_usage/PaddleOCR-VL.html#322-python-api-invocation
+#   Model and usage examples:
+#     https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8
+#   List the valid names in your env:
+#     python -c "import inspect; from paddleocr import PaddleOCRVL as P; print(inspect.signature(P.predict))"
+#
+# Commented lines below are other valid options. Remove the "#" to use one.
+# A value in a comment is the library default if the comment says nothing else;
+# "(example)" means it is only a sample value.
+
+# --------------------------------------------------------------------------
+# pipeline  ->  PaddleOCRVL(...)      Loads the models. Set once per run.
+# Options that predict also has (use_chart_recognition, layout_threshold, ...)
+# are not listed here: set them in `predict`, which takes priority.
+# Not allowed here: pipeline_version, vl_rec_backend, vl_rec_server_url (set in ocr_pdf.py).
+# --------------------------------------------------------------------------
+pipeline: {}
+  # vl_rec_max_concurrency: 16            # most requests sent to the vLLM server at once
+  # vl_rec_api_model_name: null           # model name the server reports (see: curl localhost:8118/v1/models)
+  # vl_rec_api_key: null                  # API key, if the server needs one
+  # layout_detection_model_name: null     # use another layout model than PP-DocLayoutV4
+  # layout_detection_model_dir: null      # folder of a local layout model (skips the download)
+  # vl_rec_model_name: null               # name of the recognition model
+  # vl_rec_model_dir: null                # folder of a local recognition model
+  # doc_orientation_classify_model_name: null   # page-rotation model (used if use_doc_orientation_classify)
+  # doc_orientation_classify_model_dir: null
+  # doc_unwarping_model_name: null        # page-flattening model (used if use_doc_unwarping)
+  # doc_unwarping_model_dir: null
+
+# --------------------------------------------------------------------------
+# predict  ->  pipeline.predict(pdf, ...)      Page-by-page OCR.
+# --------------------------------------------------------------------------
+predict:
+  # Which steps run
+  use_chart_recognition: false   # true = turn charts into data tables. false = keep the chart as an image.
+  use_seal_recognition: false    # true = read text in stamps and seals.
+  use_ocr_for_image_block: false # true = also read text found inside picture blocks.
+
+  # How blocks are built and written
+  merge_layout_blocks: true      # merge boxes that overlap or belong together into one block.
+  format_block_content: false    # true = tidy each block's text into Markdown inside the JSON too.
+  markdown_ignore_labels:        # block types that stay in the JSON but are left out of the Markdown.
+    - number                     #   page number
+    - footnote
+    - header
+    - header_image
+    - footer
+    - footer_image
+    - aside_text                 #   text in the margin
+    # Other labels you can add: doc_title, paragraph_title, text, table, image, chart,
+    # display_formula, inline_formula, formula_number, figure_title, abstract, reference,
+    # reference_content, algorithm, seal, vision_footnote, content
+
+  # Other steps (default: off)
+  # use_doc_orientation_classify: false   # fix a rotated page before layout detection
+  # use_doc_unwarping: false              # flatten a curved or photographed page
+  # use_layout_detection: true            # false = skip layout detection and read each page as one block (then see prompt_label)
+  # prompt_label: ocr                     # only when use_layout_detection is false: ocr, formula, table or chart
+
+  # Layout detection
+  # layout_threshold: 0.3                 # minimum confidence (0 to 1) to keep a detected block. Higher = fewer blocks.
+  # layout_nms: true                      # remove duplicate boxes on the same block
+  # layout_unclip_ratio: [1.0, 1.0]       # grow each box: [width factor, height factor]. One number = both.
+  # layout_merge_bboxes_mode: null        # how overlapping boxes merge: union, large or small
+  # layout_shape_mode: auto               # block outline: rect, quad, poly or auto. Sets block_quad in the JSON.
+  # layout_split_formula: null            # split stacked display formulas into rows (PP-DocLayoutV4 only)
+  # use_layout_deform: false              # straighten each crop using the tilt the layout model predicts
+  # layout_deform_conf_thresh: 0.9        # minimum confidence before a quarter-turn is applied
+  # layout_deform_min_roll: 2.0           # degrees of roll, shear or keystone needed before the fine
+  # layout_deform_min_shear: 2.0          #   correction is applied
+  # layout_deform_min_keystone: 2.0
+
+  # Recognition model (the vLLM server)
+  # max_new_tokens: 4096                  # longest text the model may write for one block (4096 is an example)
+  # temperature: 0.1                      # randomness of the model's output. Lower = more stable (example value).
+  # top_p: 0.9                            # sampling: keep only the most likely words that add up to this share (example)
+  # repetition_penalty: 1.05              # above 1 = punish repeated words, helps against loops (example)
+  # min_pixels: null                      # smallest image size (in pixels) sent to the model
+  # max_pixels: null                      # largest image size (in pixels). Larger blocks are scaled down.
+  # vlm_extra_args: null                  # extra model settings, e.g. {ocr_max_pixels: ..., table_max_pixels: ...}
+
+  # Speed
+  # use_queues: true                      # read PDF, detect layout and run the model in parallel threads
+
+# --------------------------------------------------------------------------
+# restructure_pages  ->  pipeline.restructure_pages(pages, ...)
+# Whole-document step. It runs once, after all pages are read.
+# --------------------------------------------------------------------------
+restructure_pages:
+  merge_tables: true             # join a table that continues on the next page
+  relevel_titles: true           # make heading levels (#, ##, ###) consistent across all pages
+  concatenate_pages: true        # join all pages into one document. Keep true: ocr_pdf.py expects one result.

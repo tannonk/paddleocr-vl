@@ -1,0 +1,9 @@
+name: paddleocr-vl
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pyyaml
+  - loguru
+# Paddle packages are installed via pip in README step 2 (they need Paddle's own index).
